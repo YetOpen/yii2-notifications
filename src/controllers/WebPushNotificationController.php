@@ -2,10 +2,11 @@
 
 namespace webzop\notifications\controllers;
 
-use http\Exception\InvalidArgumentException;
 use webzop\notifications\model\WebPushSubscription;
 use Yii;
 use yii\filters\AccessControl;
+use yii\filters\VerbFilter;
+use yii\web\BadRequestHttpException;
 use yii\web\Controller;
 use yii\web\Response;
 
@@ -28,18 +29,29 @@ class WebPushNotificationController extends Controller
                     ],
                 ]
             ],
+            // The subscription is read from the raw body whatever its content type, so the CSRF
+            // token (sent by web-notifications.js) is what stops another site from posting one
+            'verbs' => [
+                'class' => VerbFilter::class,
+                'actions' => [
+                    'subscribe' => ['POST'],
+                    'unsubscribe' => ['POST'],
+                ],
+            ],
         ];
     }
 
     /**
-     * @param \yii\base\Action $action
-     * @return bool
-     * @throws \yii\web\BadRequestHttpException
+     * @return object the decoded subscription sent by web-notifications.js
+     * @throws BadRequestHttpException
      */
-    public function beforeAction($action)
+    protected function readSubscription()
     {
-        $this->enableCsrfValidation = false;
-        return parent::beforeAction($action);
+        $decoded = json_decode(Yii::$app->request->getRawBody());
+        if (!is_object($decoded) || !isset($decoded->endpoint) || !is_string($decoded->endpoint)) {
+            throw new BadRequestHttpException('Missing subscription data');
+        }
+        return $decoded;
     }
 
 
@@ -53,15 +65,8 @@ class WebPushNotificationController extends Controller
             $userId = Yii::$app->getUser()->getId();
         }
 
-        $request = Yii::$app->request;
-        $subscription = $request->getRawBody();
-
-        if(empty($subscription)) {
-            throw new InvalidArgumentException('Missing subscription data');
-        }
-
-        $decoded = json_decode($subscription);
-        $endpoint = $decoded->endpoint;
+        $subscription = Yii::$app->request->getRawBody();
+        $endpoint = $this->readSubscription()->endpoint;
 
         // check if exists a subscriber with the same endpoint
         $subscriber = WebPushSubscription::findOne(['endpoint' => $endpoint]);
@@ -98,15 +103,7 @@ class WebPushNotificationController extends Controller
      */
     public function actionUnsubscribe()
     {
-        $request = Yii::$app->request;
-        $subscription = $request->getRawBody();
-
-        if(empty($subscription)) {
-            throw new InvalidArgumentException('Missing subscription data');
-        }
-
-        $decoded = json_decode($subscription);
-        $endpoint = $decoded->endpoint;
+        $endpoint = $this->readSubscription()->endpoint;
 
         $subscriber = WebPushSubscription::findOne(['endpoint' => $endpoint]);
 

@@ -74,10 +74,13 @@ class WebNotifications extends \yii\base\Widget
      * @return mixed
      */
     protected function getConfig() {
+        $request = Yii::$app->request;
         return array_merge(
             $this->_config,
             array(
-                'vapid_pub_key' => $this->_vapidPubKey
+                'vapid_pub_key' => $this->_vapidPubKey,
+                // Sent as X-CSRF-Token with the subscribe/unsubscribe requests
+                'csrfToken' => $request->enableCsrfValidation ? $request->getCsrfToken() : null,
             )
         );
     }

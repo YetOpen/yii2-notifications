@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 1.0.1 under development
+
+- Web push: when the VAPID key pair is changed, `web-notifications.js` replaces a browser
+  subscription made with the old public key (which no longer receives pushes, and makes the
+  browser refuse a new subscription) with one made with the current key, without asking the user
+  again. It also subscribes only after checking for an existing subscription (it used to call
+  `subscribe()` before the check had completed).
+- Web push: `subscribe` and `unsubscribe` no longer disable CSRF validation and accept POST only.
+  They read the subscription from the raw body whatever its content type, so another site could
+  post a subscription with its own endpoint for the logged-in user and receive their
+  notifications. The widget passes the CSRF token to the script, which sends it as `X-CSRF-Token`.
+- Web push: a request without a valid subscription gets a 400 instead of an error on
+  `http\Exception\InvalidArgumentException`, a class that exists only with the PECL `http` extension.
+
 ## 1.0.0 Sep 16, 2026
 
 - Added realtime push for the `screen` channel badge, via `Module::$counter_notifier`

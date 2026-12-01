@@ -10,6 +10,8 @@ var WebNotifications = (function(opts) {
 
     let VAPID_PUB_KEY = opts.vapid_pub_key;
 
+    let CSRF_TOKEN = opts.csrfToken;
+
     let subscribe_button_label = opts.subscribeLabel;
     let unsubscribe_button_label = opts.unsubscribeLabel;
 
@@ -87,12 +89,22 @@ var WebNotifications = (function(opts) {
             serviceWorkerRegistration.pushManager.getSubscription()
                 .then(function (subscription) {
 
+                    if (subscription && !hasCurrentKey(subscription)) {
+                        // The VAPID key was changed: a subscription made with the old key no
+                        // longer receives pushes, and the browser refuses a new one until the old
+                        // one is removed. The user had subscribed, so subscribe again.
+                        return renewSubscription(subscription);
+                    }
+
                     if (subscription) {
 
                         isSubscribed = true;
 
                         // Keep server sync with the latest subscription
                         sendSubscriptionToServer(subscription);
+                    } else if (!subscribeButton) {
+                        // No button: subscribe right away (once we know there is no subscription)
+                        subscribe();
                     }
 
                     if(subscribeButton) {
@@ -117,12 +129,55 @@ var WebNotifications = (function(opts) {
             // enable button
             subscribeButton.disabled = false;
         }
-        else {
-            if (!isSubscribed) {
-                subscribe();
-            }
-        }
 
+    }
+
+
+    /**
+     * @param subscription
+     * @returns {boolean} whether the subscription was made with the current VAPID public key
+     */
+    function hasCurrentKey(subscription) {
+        let key = subscription.options && subscription.options.applicationServerKey;
+        if (!key) {
+            // Browsers that do not expose the key: nothing to compare
+            return true;
+        }
+        let bytes = new Uint8Array(key);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) {
+            binary += String.fromCharCode(bytes[i]);
+        }
+        return toBase64Url(btoa(binary)) === toBase64Url(VAPID_PUB_KEY);
+    }
+
+
+    /**
+     * @param value base64 or base64url string
+     * @returns {string} base64url without padding
+     */
+    function toBase64Url(value) {
+        return String(value).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+
+    /**
+     * replace a subscription made with another VAPID key with one made with the current key
+     * @param subscription
+     * @returns {Promise}
+     */
+    function renewSubscription(subscription) {
+        return sendUnsubscriptionToServer(subscription)
+            .catch(function (e) {
+                console.log('Could not remove the old subscription from the server', e);
+            })
+            .then(function () {
+                return subscription.unsubscribe();
+            })
+            .then(function () {
+                isSubscribed = false;
+                subscribe();
+            });
     }
 
 
@@ -241,6 +296,20 @@ var WebNotifications = (function(opts) {
 
 
     /**
+     * @returns {Headers} JSON content type and, when the application validates it, the CSRF token
+     */
+    function requestHeaders() {
+        let headers = new Headers({
+            "Content-Type": "application/json"
+        });
+        if (CSRF_TOKEN) {
+            headers.append('X-CSRF-Token', CSRF_TOKEN);
+        }
+        return headers;
+    }
+
+
+    /**
      * send subscription to the server endpoint to save subscription details
      * @param subscription
      * @returns {Promise}
@@ -249,9 +318,7 @@ var WebNotifications = (function(opts) {
 
         return fetch(SUBSCRIBE_URL, {
             method: 'POST',
-            headers: new Headers({
-                "Content-Type": "application/json"
-            }),
+            headers: requestHeaders(),
             body: JSON.stringify(subscription),
         })
             .then(function (response) {
@@ -276,9 +343,7 @@ var WebNotifications = (function(opts) {
 
         return fetch(UNSUBSCRIBE_URL, {
             method: 'POST',
-            headers: new Headers({
-                "Content-Type": "application/json"
-            }),
+            headers: requestHeaders(),
             body: JSON.stringify(subscription),
         })
             .then(function (response) {
