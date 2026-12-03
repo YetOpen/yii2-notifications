@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## 1.0.1 under development
+## 0.4.1 Dec 3, 2026
 
 - Security, web push: a subscription's endpoint must be a known push service
   (`WebPushSubscription::$pushServiceHosts`: FCM, Mozilla, Windows, Apple — https, default port).
@@ -23,7 +23,7 @@
 - Web push: a request without a valid subscription gets a 400 instead of an error on
   `http\Exception\InvalidArgumentException`, a class that exists only with the PECL `http` extension.
 
-## 1.0.0 Sep 16, 2026
+## 0.4.0 Sep 16, 2026
 
 - Added realtime push for the `screen` channel badge, via `Module::$counter_notifier`
   (`base\NotificationCounterNotifier`) and new `realtimeClient`/`realtimeTopic`/`realtimeAsset`
