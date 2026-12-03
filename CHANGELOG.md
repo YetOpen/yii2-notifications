@@ -2,6 +2,14 @@
 
 ## 0.4.1 Dec 3, 2026
 
+- Web push: the service worker is registered for the application root. The widget's default scope
+  was `./`, resolved against the page, so with pretty URLs it was the page's directory (`/site/`),
+  outside the script's own directory (`/notifications/web-push-notification/`): the browser
+  refused to register the worker and never asked for the notification permission. The default
+  scope is now the application's base URL, and the `service-worker` action allows it with a
+  `Service-Worker-Allowed` header. Without pretty URLs page and script both sit at the root, so the
+  scope and the existing registrations stay the same.
+
 - Security, web push: a subscription's endpoint must be a known push service
   (`WebPushSubscription::$pushServiceHosts`: FCM, Mozilla, Windows, Apple — https, default port).
   `WebChannel` sends every notification with a request from the server to the stored endpoint, and

@@ -92,7 +92,11 @@ class WebNotifications extends \yii\base\Widget
     public function setDefaultConfig() {
         $this->_config = array(
             'serviceWorkerFilepath' => '/service-worker.js',
-            'serviceWorkerScope' => './',
+            // The application root, not './': resolved against the page, './' gives a different
+            // scope on every page path (`/site/` on /site/index with pretty URLs), outside the
+            // script's directory, and the browser refuses to register the worker. The
+            // `service-worker` action allows this scope with a Service-Worker-Allowed header.
+            'serviceWorkerScope' => Yii::$app->request->getBaseUrl() . '/',
             'serviceWorkerUrl' => Url::to(['/notifications/web-push-notification/service-worker']),
             'subscribeUrl' => Url::to(['/notifications/web-push-notification/subscribe']),
             'unsubscribeUrl' => Url::to(['/notifications/web-push-notification/unsubscribe']),

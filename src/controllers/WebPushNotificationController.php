@@ -137,6 +137,10 @@ class WebPushNotificationController extends Controller
             $filepath = $module->channels['web']['config']['serviceWorkerFilepath'];
         }
 
+        // The script is served from this action's path, which is also the widest scope the browser
+        // allows it by default; the widget registers it for the whole application.
+        Yii::$app->response->headers->set('Service-Worker-Allowed', Yii::$app->request->getBaseUrl() . '/');
+
         return Yii::$app->response->sendFile($app_root . $filepath);
     }
 
