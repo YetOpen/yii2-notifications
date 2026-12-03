@@ -126,7 +126,9 @@ class WebChannel extends Channel
             return false;
         }
 
-        $webPush = new WebPush($this->auth);
+        // No redirects: a push service never answers with one, and following it would send the
+        // request to a host that WebPushSubscription::isPushServiceEndpoint() never checked.
+        $webPush = new WebPush($this->auth, [], 30, ['allow_redirects' => false]);
         $webPush->setReuseVAPIDHeaders($this->reuseVAPIDHeaders);
         $webPush->setDefaultOptions($this->options);
         $webPush->setAutomaticPadding(false);       // fix for firefox (doesn't work with default)

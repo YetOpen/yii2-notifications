@@ -2,6 +2,15 @@
 
 ## 1.0.1 under development
 
+- Security, web push: a subscription's endpoint must be a known push service
+  (`WebPushSubscription::$pushServiceHosts`: FCM, Mozilla, Windows, Apple — https, default port).
+  `WebChannel` sends every notification with a request from the server to the stored endpoint, and
+  the endpoint came from the browser unchecked, so any user allowed to subscribe could make the
+  server send requests to a host of their choosing, internal ones included (SSRF). `subscribe`
+  answers 400 for such an endpoint, `getUserSubscriptions()` skips (and logs) rows already stored
+  with one, and `WebChannel` no longer follows redirects. An application whose users' browsers use
+  another push service adds its host to `WebPushSubscription::$pushServiceHosts`.
+
 - Web push: when the VAPID key pair is changed, `web-notifications.js` replaces a browser
   subscription made with the old public key (which no longer receives pushes, and makes the
   browser refuse a new subscription) with one made with the current key, without asking the user

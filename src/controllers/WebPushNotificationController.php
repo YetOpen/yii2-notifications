@@ -75,7 +75,6 @@ class WebPushNotificationController extends Controller
 
         if($subscriber) {
             $subscriber->subscription = $subscription;
-            $subscriber->save();
             $message = 'user subscription updated';
         }
         else {
@@ -83,8 +82,12 @@ class WebPushNotificationController extends Controller
             $subscriber->subscription = $subscription;
             $subscriber->endpoint = $endpoint;
             $subscriber->user_id = $userId;
-            $subscriber->save();
             $message = 'user subscribed';
+        }
+
+        // An endpoint that is not a known push service is refused: the server would send to it.
+        if (!$subscriber->save()) {
+            throw new BadRequestHttpException(implode(' ', $subscriber->getFirstErrors()));
         }
 
         $response = Yii::$app->response;
