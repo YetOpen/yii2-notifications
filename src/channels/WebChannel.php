@@ -153,14 +153,11 @@ class WebChannel extends Channel
         }
 
 
-        // send all the notifications with payload
+        // Queue every device, then send them in one flush(): its reports are what the loop below
+        // reads. sendOneNotification() would send each one at once and consume its report, leaving
+        // flush() nothing — no success and no expired subscription ever seen.
         foreach ($subscriptions as $subscription) {
-            $webPush->sendOneNotification(
-                $subscription,
-                json_encode(
-                    $payload
-                )
-            );
+            $webPush->queueNotification($subscription, json_encode($payload), $options);
         }
 
         // result will be true if at least one notification reach the recipient

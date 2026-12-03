@@ -2,6 +2,14 @@
 
 ## 0.4.1 Dec 3, 2026
 
+- Web push: `WebChannel` reads the push services' answers again. It sent each device with
+  `sendOneNotification()`, which consumes the report, so the `flush()` after it returned nothing:
+  `sendNotification()` always answered `false`, and a subscription the push service reported
+  gone (404/410) was never deleted — every later notification was sent to it again. Devices are
+  now queued and sent in one `flush()`. The notification's urgency and TTL are passed too, where
+  they were ignored: a notification lives `Notification::DEFAULT_TTL` (2 hours) unless it sets its
+  own, instead of the push service's default of 4 weeks.
+
 - Web push: the service worker is registered for the application root. The widget's default scope
   was `./`, resolved against the page, so with pretty URLs it was the page's directory (`/site/`),
   outside the script's own directory (`/notifications/web-push-notification/`): the browser
