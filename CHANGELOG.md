@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## Unreleased
+
+- Security: `default/delete-all` deletes only the notifications of the logged-in user. It emptied the whole
+  table, scheduled notifications not sent yet included, for any logged-in user. Broadcast notifications
+  (`user_id = 0`) are one row shared by everyone and are not deleted.
+- Security: `default/read` marks only a notification that the user can see (their own or a broadcast one), where
+  it took the id of anyone's.
+- Security: `default/read`, `default/read-all` and `default/delete-all` accept POST only, with the CSRF token: a
+  link on another site was enough to run them. The widget and the notifications page are updated; an application
+  that calls these actions from its own code or views must send a POST.
+- `default/delete-all` updates the realtime counter.
+
 ## 0.4.1 Dec 3, 2026
 
 - Web push: `WebChannel` reads the push services' answers again. It sent each device with
