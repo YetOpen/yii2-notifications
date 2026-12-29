@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Unreleased
+## 0.4.2 Dec 29, 2026
 
 - Security: `default/delete-all` deletes only the notifications of the logged-in user. It emptied the whole
   table, scheduled notifications not sent yet included, for any logged-in user. Broadcast notifications
