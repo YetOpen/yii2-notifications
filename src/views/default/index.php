@@ -1,16 +1,18 @@
 <?php
 use yii\helpers\Url;
 use yii\helpers\Html;
+use yii\web\YiiAsset;
 use yii\widgets\LinkPager;
 
 $this->title = Yii::t('modules/notifications', 'Notifications');
+YiiAsset::register($this); // data-method
 
 ?>
 
 <div class="page-header">
     <div class="buttons">
-        <a class="btn btn-danger" href="<?= Url::toRoute(['/notifications/default/delete-all']) ?>"><?= Yii::t('modules/notifications', 'Delete all'); ?></a>
-        <a class="btn btn-secondary" href="<?= Url::toRoute(['/notifications/default/read-all']) ?>"><?= Yii::t('modules/notifications', 'Mark all as read'); ?></a>
+        <a class="btn btn-danger" data-method="post" href="<?= Url::toRoute(['/notifications/default/delete-all']) ?>"><?= Yii::t('modules/notifications', 'Delete all'); ?></a>
+        <a class="btn btn-secondary" data-method="post" href="<?= Url::toRoute(['/notifications/default/read-all']) ?>"><?= Yii::t('modules/notifications', 'Mark all as read'); ?></a>
     </div>
 </div>
 

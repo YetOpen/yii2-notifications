@@ -70,9 +70,8 @@ var Notifications = (function(opts) {
                         }
                         var mark = $(this);
                         $.ajax({
-                            url: options.readUrl,
-                            type: "GET",
-                            data: {id: item.data('id')},
+                            url: options.readUrl + (options.readUrl.indexOf('?') === -1 ? '?' : '&') + $.param({id: item.data('id')}),
+                            type: "POST",
                             dataType: "json",
                             timeout: opts.xhrTimeout,
                             success: function (data) {
@@ -111,7 +110,7 @@ var Notifications = (function(opts) {
         var link = $(this);
         $.ajax({
             url: options.readAllUrl,
-            type: "GET",
+            type: "POST",
             dataType: "json",
             timeout: opts.xhrTimeout,
             success: function (data) {

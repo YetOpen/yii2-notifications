@@ -4,6 +4,7 @@ namespace webzop\notifications\controllers;
 
 use Yii;
 use yii\filters\AccessControl;
+use yii\filters\VerbFilter;
 use yii\web\Controller;
 use yii\db\Query;
 use yii\data\Pagination;
@@ -26,6 +27,15 @@ class DefaultController extends Controller
                         'roles' => ['@'],
                     ]
                 ]
+            ],
+            // With a GET, a link on another site would be enough to run them for the logged-in user
+            'verbs' => [
+                'class' => VerbFilter::class,
+                'actions' => [
+                    'read' => ['POST'],
+                    'read-all' => ['POST'],
+                    'delete-all' => ['POST'],
+                ],
             ],
         ];
     }
@@ -91,7 +101,12 @@ class DefaultController extends Controller
 
     public function actionRead($id)
     {
-        Yii::$app->getDb()->createCommand()->update('{{%notifications}}', ['read' => true], ['id' => $id])->execute();
+        // Only the notifications the user sees in the list: their own and the broadcast ones (`user_id = 0`)
+        Yii::$app->getDb()->createCommand()->update(
+            '{{%notifications}}',
+            ['read' => true],
+            ['id' => $id, 'user_id' => [0, Yii::$app->user->id]]
+        )->execute();
 
         if(Yii::$app->getRequest()->getIsAjax()){
             return $this->ajaxResponse(1);
@@ -122,7 +137,10 @@ class DefaultController extends Controller
 
     public function actionDeleteAll()
     {
-        Yii::$app->getDb()->createCommand()->delete('{{%notifications}}')->execute();
+        // The user's own only: a broadcast notification (`user_id = 0`) is a single row shared by everyone
+        Yii::$app->getDb()->createCommand()->delete('{{%notifications}}', ['user_id' => Yii::$app->user->id])->execute();
+        // Raw SQL, no ActiveRecord event: see actionReadAll()
+        Yii::$app->getModule('notifications')->notifyCounter(Yii::$app->user->id);
 
         if(Yii::$app->getRequest()->getIsAjax()){
             return $this->ajaxResponse(1);
